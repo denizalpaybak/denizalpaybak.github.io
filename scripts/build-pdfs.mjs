@@ -1,0 +1,115 @@
+import fs from "fs";
+import { chromium } from "playwright";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+
+const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID;
+const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID;
+const R2_SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY;
+const R2_BUCKET_NAME = process.env.R2_BUCKET_NAME;
+
+const s3 = new S3Client({
+  region: "auto",
+  endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
+  credentials: {
+    accessKeyId: R2_ACCESS_KEY_ID,
+    secretAccessKey: R2_SECRET_ACCESS_KEY,
+  },
+});
+
+const landingIndex = JSON.parse(fs.readFileSync("./landing-index.json", "utf8"));
+
+async function run() {
+  const browser = await chromium.launch();
+  const context = await browser.newContext({
+    viewport: { width: 1440, height: 810 },
+    deviceScaleFactor: 2,
+  });
+
+  for (const item of landingIndex) {
+    const field = String(item.field || "").toLowerCase();
+    const id = item.id;
+    if (!id || (field !== "photography" && field !== "film")) continue;
+
+    const baseUrl =
+      field === "photography"
+        ? "https://photography.denizalpaybak.com"
+        : "https://film.denizalpaybak.com";
+
+    const viewAllUrl = `${baseUrl}/?project=${encodeURIComponent(id)}&view=all`;
+    const projectUrl = `${baseUrl}/?project=${encodeURIComponent(id)}`;
+    const r2Key = `project-pdfs/${field}-${id}.pdf`;
+
+    console.log(`Oluşturuluyor: ${r2Key} (${viewAllUrl})`);
+    const page = await context.newPage();
+
+    try {
+      await page.goto(viewAllUrl, { waitUntil: "networkidle", timeout: 45000 });
+
+      // Açılış kilidinin kalkmasını ve tüm görsellerin yüklenmesini bekle
+      await page
+        .waitForFunction(
+          () => !document.documentElement.classList.contains("desktop-viewall-boot"),
+          { timeout: 15000 }
+        )
+        .catch(() => {});
+
+      await page.evaluate(async () => {
+        const imgs = Array.from(document.querySelectorAll("img"));
+        await Promise.all(
+          imgs.map((img) =>
+            img.complete
+              ? Promise.resolve()
+              : new Promise((res) => {
+                  img.addEventListener("load", res, { once: true });
+                  img.addEventListener("error", res, { once: true });
+                })
+          )
+        );
+      });
+
+      // Sayfadaki her görseli canlı projeye giden tıklanabilir linke çevir
+      await page.evaluate((targetUrl) => {
+        const imgs = Array.from(document.querySelectorAll("img"));
+        imgs.forEach((img) => {
+          if (img.closest("a")) return;
+          const a = document.createElement("a");
+          a.href = targetUrl;
+          a.style.display = "contents";
+          img.parentNode.insertBefore(a, img);
+          a.appendChild(img);
+        });
+      }, projectUrl);
+
+      await page.waitForTimeout(500);
+
+      const pdfBuffer = await page.pdf({
+        width: "1440px",
+        height: "810px",
+        printBackground: true,
+        pageRanges: "1",
+        margin: { top: "0px", right: "0px", bottom: "0px", left: "0px" },
+      });
+
+      await s3.send(
+        new PutObjectCommand({
+          Bucket: R2_BUCKET_NAME,
+          Key: r2Key,
+          Body: pdfBuffer,
+          ContentType: "application/pdf",
+          CacheControl: "public, max-age=3600",
+        })
+      );
+
+      console.log(`Yüklendi: ${r2Key}`);
+    } catch (err) {
+      console.error(`HATA (${r2Key}):`, err.message);
+    } finally {
+      await page.close();
+    }
+  }
+
+  await browser.close();
+  console.log("Tüm PDF'ler tamamlandı.");
+}
+
+run();
