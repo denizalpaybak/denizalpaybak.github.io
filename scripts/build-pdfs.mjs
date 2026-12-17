@@ -70,27 +70,43 @@ async function run() {
       // Fontların tam yüklenmesini bekle
       await page.evaluate(() => document.fonts.ready);
 
-      // Her görselin tam koordinatına gerçek boyutlu tıklanabilir link katmanı ekle
-      await page.evaluate((targetUrl) => {
-        const imgs = Array.from(document.querySelectorAll("img"));
-        imgs.forEach((img) => {
-          const rect = img.getBoundingClientRect();
-          if (rect.width < 10 || rect.height < 10) return;
+      // Her karenin tam koordinatına kendi numarasına giden tıklanabilir link katmanı ekle
+      await page.evaluate(
+        ({ baseProjectUrl, projectField }) => {
+          const gridImgs = Array.from(
+            document.querySelectorAll("#project-all-grid img")
+          );
+          const imgs = gridImgs.length
+            ? gridImgs
+            : Array.from(document.querySelectorAll("img"));
 
-          const a = document.createElement("a");
-          a.href = targetUrl;
-          a.target = "_blank";
-          a.style.position = "fixed";
-          a.style.left = `${rect.left}px`;
-          a.style.top = `${rect.top}px`;
-          a.style.width = `${rect.width}px`;
-          a.style.height = `${rect.height}px`;
-          a.style.display = "block";
-          a.style.zIndex = "99999";
-          a.style.background = "transparent";
-          document.body.appendChild(a);
-        });
-      }, projectUrl);
+          imgs.forEach((img, index) => {
+            const rect = img.getBoundingClientRect();
+            if (rect.width < 10 || rect.height < 10) return;
+
+            let targetUrl = baseProjectUrl;
+            if (projectField === "photography") {
+              targetUrl = `${baseProjectUrl}&image=${index + 1}`;
+            } else if (projectField === "film" && imgs.length > 1) {
+              targetUrl = `${baseProjectUrl}&video=${index + 1}`;
+            }
+
+            const a = document.createElement("a");
+            a.href = targetUrl;
+            a.target = "_blank";
+            a.style.position = "fixed";
+            a.style.left = `${rect.left}px`;
+            a.style.top = `${rect.top}px`;
+            a.style.width = `${rect.width}px`;
+            a.style.height = `${rect.height}px`;
+            a.style.display = "block";
+            a.style.zIndex = "99999";
+            a.style.background = "transparent";
+            document.body.appendChild(a);
+          });
+        },
+        { baseProjectUrl: projectUrl, projectField: field }
+      );
 
       await page.waitForTimeout(500);
 
