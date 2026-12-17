@@ -105,3 +105,54 @@
     "id": "vogue-260113",
     "field": "FILM",
     "use": "ADVERTISING",
+    "sortDate": "2026-02"
+  },
+  {
+    "id": "zeyneparcay-251217",
+    "field": "FILM",
+    "use": "ADVERTISING",
+    "sortDate": "2026-09"
+  },
+  {
+    "id": "nulook-251031",
+    "field": "FILM",
+    "use": "EDITORIAL",
+    "sortDate": "2025-12"
+  },
+  {
+    "id": "vogue-260213",
+    "field": "FILM",
+    "use": "EDITORIAL",
+    "sortDate": "2026-03"
+  },
+  {
+    "id": "zeyneparcay-250529",
+    "field": "FILM",
+    "use": "advertising",
+    "sortDate": "2026-05"
+  },
+  {
+    "id": "nulook-240919",
+    "field": "FILM",
+    "use": "EDITORIAL",
+    "sortDate": "2024-12"
+  },
+  {
+    "id": "lofficiel-241106",
+    "field": "FILM",
+    "use": "EDITORIAL",
+    "sortDate": "2024-11"
+  },
+  {
+    "id": "nulook-250206",
+    "field": "FILM",
+    "use": "EDITORIAL",
+    "sortDate": "2025-04"
+  },
+  {
+    "id": "sober-210323",
+    "field": "FILM",
+    "use": "EDITORIAL",
+    "sortDate": "2024-05"
+  }
+]
