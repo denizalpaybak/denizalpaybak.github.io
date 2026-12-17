@@ -67,16 +67,28 @@ async function run() {
         );
       });
 
-      // Sayfadaki her görseli canlı projeye giden tıklanabilir linke çevir
+      // Fontların tam yüklenmesini bekle
+      await page.evaluate(() => document.fonts.ready);
+
+      // Her görselin tam koordinatına gerçek boyutlu tıklanabilir link katmanı ekle
       await page.evaluate((targetUrl) => {
         const imgs = Array.from(document.querySelectorAll("img"));
         imgs.forEach((img) => {
-          if (img.closest("a")) return;
+          const rect = img.getBoundingClientRect();
+          if (rect.width < 10 || rect.height < 10) return;
+
           const a = document.createElement("a");
           a.href = targetUrl;
-          a.style.display = "contents";
-          img.parentNode.insertBefore(a, img);
-          a.appendChild(img);
+          a.target = "_blank";
+          a.style.position = "fixed";
+          a.style.left = `${rect.left}px`;
+          a.style.top = `${rect.top}px`;
+          a.style.width = `${rect.width}px`;
+          a.style.height = `${rect.height}px`;
+          a.style.display = "block";
+          a.style.zIndex = "99999";
+          a.style.background = "transparent";
+          document.body.appendChild(a);
         });
       }, projectUrl);
 
