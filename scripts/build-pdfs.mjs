@@ -44,12 +44,12 @@ function compressPdfBuffer(rawBuffer) {
       "-sDEVICE=pdfwrite",
       "-dCompatibilityLevel=1.4",
       "-dPDFSETTINGS=/ebook",
-      "-dDownsampleColorImages=true",
-      "-dColorImageResolution=240",
-      "-dColorImageDownsampleType=/Bicubic",
+      "-dDownsampleColorImages=false",
+      "-dDownsampleGrayImages=false",
+      "-dDownsampleMonoImages=false",
       "-dAutoFilterColorImages=false",
       "-dColorImageFilter=/DCTEncode",
-      "-dJPEGQ=90",
+      "-dJPEGQ=95",
       "-dAutoRotatePages=/None",
       "-dNOPAUSE",
       "-dQUIET",
@@ -107,7 +107,6 @@ async function run() {
 
     try {
       if (field === "film") {
-        // Videoların oynayıp sonraki projeye otomatik atlamasını engelle; sadece posterler yüklensin
         await page.addInitScript(() => {
           HTMLMediaElement.prototype.play = function () {
             return Promise.resolve();
@@ -119,7 +118,6 @@ async function run() {
       await page.goto(viewAllUrl, { waitUntil: "networkidle", timeout: 45000 });
 
       if (field === "film") {
-        // Pasif otomatik geçiş zamanlayıcısını da iptal et
         await page.keyboard.press("Home").catch(() => {});
       }
 
