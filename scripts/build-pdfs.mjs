@@ -43,9 +43,9 @@ function compressPdfBuffer(rawBuffer) {
     execFileSync("gs", [
       "-sDEVICE=pdfwrite",
       "-dCompatibilityLevel=1.4",
-      "-dPDFSETTINGS=/ebook",
+      "-dPDFSETTINGS=/printer",
       "-dDownsampleColorImages=true",
-      "-dColorImageResolution=150",
+      "-dColorImageResolution=240",
       "-dColorImageDownsampleType=/Bicubic",
       "-dAutoRotatePages=/None",
       "-dNOPAUSE",
