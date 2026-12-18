@@ -2201,23 +2201,22 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
   display: flex;
   flex-direction: column;
 }
-.ci-pdf-head,
+.ci-pdf-head {
+  flex: 0 0 auto;
+  margin-bottom: calc(var(--ci-font) * var(--ci-line));
+}
+.ci-pdf-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
 .ci-pdf-foot {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   flex: 0 0 auto;
-}
-.ci-pdf-head {
-  margin-bottom: calc(var(--ci-font) * var(--ci-line));
-}
-.ci-pdf-foot {
   margin-top: calc(var(--ci-font) * var(--ci-line));
-}
-.ci-pdf-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
 }
 .ci-pdf-btn {
   appearance: none;
@@ -2232,6 +2231,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
   white-space: nowrap;
 }
 .ci-pdf-btn:hover { text-decoration: underline; }
+.ci-pdf-btn.active { text-decoration: underline; pointer-events: none; }
 .ci-pdf-btn:disabled { opacity: 0.35; cursor: default; text-decoration: none; }
 .ci-pdf-list {
   flex: 1 1 auto;
@@ -2269,20 +2269,32 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
 <div id="ci-pdf-modal" aria-hidden="true">
   <div class="ci-pdf-box">
     <div class="ci-pdf-head">
-      <div class="ci-pdf-actions">
-        <button class="ci-pdf-btn" data-pdf-preset="ALL" type="button">all</button><span class="ci-slash">&nbsp;/&nbsp;</span>
-        <button class="ci-pdf-btn" data-pdf-preset="PHOTOGRAPHY" type="button">photography</button><span class="ci-slash">&nbsp;/&nbsp;</span>
-        <button class="ci-pdf-btn" data-pdf-preset="FILM" type="button">film</button><span class="ci-slash">&nbsp;/&nbsp;</span>
-        <button class="ci-pdf-btn" data-pdf-preset="NONE" type="button">clear</button>
+      <div class="ci-pdf-head-row">
+        <div class="ci-filter-row">
+          <div class="ci-filter-label">field:</div>
+          <div class="ci-filter-options">
+            <button class="ci-pdf-btn active" data-pdf-filter-type="field" data-pdf-filter-val="ALL" type="button">all</button><span class="ci-slash">&nbsp;/&nbsp;</span><button class="ci-pdf-btn" data-pdf-filter-type="field" data-pdf-filter-val="PHOTOGRAPHY" type="button">photography</button><span class="ci-slash">&nbsp;/&nbsp;</span><button class="ci-pdf-btn" data-pdf-filter-type="field" data-pdf-filter-val="FILM" type="button">film</button>
+          </div>
+        </div>
+        <button id="ci-pdf-close" class="ci-pdf-btn" type="button">close</button>
       </div>
-      <button id="ci-pdf-close" class="ci-pdf-btn" type="button">close</button>
+      <div class="ci-pdf-head-row">
+        <div class="ci-filter-row">
+          <div class="ci-filter-label">use:</div>
+          <div class="ci-filter-options">
+            <button class="ci-pdf-btn active" data-pdf-filter-type="use" data-pdf-filter-val="ALL" type="button">all</button><span class="ci-slash">&nbsp;/&nbsp;</span><button class="ci-pdf-btn" data-pdf-filter-type="use" data-pdf-filter-val="ADVERTISING" type="button">advertising</button><span class="ci-slash">&nbsp;/&nbsp;</span><button class="ci-pdf-btn" data-pdf-filter-type="use" data-pdf-filter-val="EDITORIAL" type="button">editorial</button><span class="ci-slash">&nbsp;/&nbsp;</span><button class="ci-pdf-btn" data-pdf-filter-type="use" data-pdf-filter-val="STILL LIFE" type="button">still life</button><span class="ci-slash">&nbsp;/&nbsp;</span><button class="ci-pdf-btn" data-pdf-filter-type="use" data-pdf-filter-val="PERSONAL" type="button">personal</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div id="ci-pdf-list" class="ci-pdf-list"></div>
 
     <div class="ci-pdf-foot">
-      <span id="ci-pdf-count">0 selected</span>
-      <button id="ci-pdf-download" class="ci-pdf-btn" type="button" disabled>download pdf</button>
+      <div>
+        <button id="ci-pdf-select-visible" class="ci-pdf-btn" type="button">select all</button><span class="ci-slash">&nbsp;/&nbsp;</span><button id="ci-pdf-clear" class="ci-pdf-btn" type="button">clear</button>
+      </div>
+      <button id="ci-pdf-download" class="ci-pdf-btn" type="button" disabled>download pdf (0)</button>
     </div>
   </div>
 </div>
@@ -2384,14 +2396,20 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
 
   initCharSpans(indexButton,"index"); initCharSpans(infoButton,"info");
 
-  function filteredAndSortedProjects() {
-    let copy = DATA.filter(p => (activeField === "ALL" || (p.field && p.field.toUpperCase() === activeField)) && (activeUse === "ALL" || (p.use && p.use.toUpperCase() === activeUse)));
+  function sortProjects(list) {
+    const copy = list.slice();
     copy.sort((a,b)=>{
       const av=String(a[sortKey]||"").toLowerCase(), bv=String(b[sortKey]||"").toLowerCase();
       const aa=sortKey==="sortDate" ? (av || "0000-00") : av; const bb=sortKey==="sortDate" ? (bv || "0000-00") : bv;
       const c=aa.localeCompare(bb,undefined,{sensitivity:"base"});
       return c!==0 ? c*sortDirection : a._order-b._order;
-    }); return copy;
+    });
+    return copy;
+  }
+
+  function filteredAndSortedProjects() {
+    const filtered = DATA.filter(p => (activeField === "ALL" || (p.field && p.field.toUpperCase() === activeField)) && (activeUse === "ALL" || (p.use && p.use.toUpperCase() === activeUse)));
+    return sortProjects(filtered);
   }
 
   function goToProject(p) { window.location.href = (p.type === "photo" ? PHOTO_SITE : FILM_SITE) + "?project=" + encodeURIComponent(p.id) + "&view=all"; }
@@ -2882,25 +2900,49 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
   const pdfModal = document.getElementById("ci-pdf-modal");
   const pdfList = document.getElementById("ci-pdf-list");
   const pdfClose = document.getElementById("ci-pdf-close");
-  const pdfCount = document.getElementById("ci-pdf-count");
+  const pdfSelectVisible = document.getElementById("ci-pdf-select-visible");
+  const pdfClear = document.getElementById("ci-pdf-clear");
   const pdfDownload = document.getElementById("ci-pdf-download");
+  const pdfFilterBtns = document.querySelectorAll("[data-pdf-filter-type]");
   const pdfSelected = new Set();
+  let pdfField = "ALL";
+  let pdfUse = "ALL";
   let pdfBuilding = false;
 
   function pdfKey(p) {
     return `${String(p.field || "").toLowerCase()}-${p.id}`;
   }
 
+  function getPdfVisibleProjects() {
+    const filtered = DATA.filter(
+      (p) =>
+        (pdfField === "ALL" || (p.field && p.field.toUpperCase() === pdfField)) &&
+        (pdfUse === "ALL" || (p.use && p.use.toUpperCase() === pdfUse))
+    );
+    return sortProjects(filtered);
+  }
+
   function updatePdfStatus() {
     const n = pdfSelected.size;
-    pdfCount.textContent = `${n} selected`;
+    if (!pdfBuilding) {
+      pdfDownload.textContent = `download pdf (${n})`;
+    }
     pdfDownload.disabled = n === 0 || pdfBuilding;
+  }
+
+  function syncPdfFilterButtons() {
+    pdfFilterBtns.forEach((btn) => {
+      const type = btn.dataset.pdfFilterType;
+      const val = btn.dataset.pdfFilterVal;
+      const isActive = (type === "field" && val === pdfField) || (type === "use" && val === pdfUse);
+      btn.classList.toggle("active", isActive);
+    });
   }
 
   function renderPdfList() {
     if (!pdfList) return;
     pdfList.innerHTML = "";
-    const items = filteredAndSortedProjects();
+    const items = getPdfVisibleProjects();
     items.forEach((p) => {
       const key = pdfKey(p);
       const btn = document.createElement("button");
@@ -2926,6 +2968,9 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
   function openPdfModal(show) {
     if (!pdfModal) return;
     if (show) {
+      pdfField = activeField;
+      pdfUse = activeUse;
+      syncPdfFilterButtons();
       renderPdfList();
       pdfModal.classList.add("open");
       pdfModal.setAttribute("aria-hidden", "false");
@@ -2957,21 +3002,33 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     pdfModal.addEventListener("touchend", (e) => e.stopPropagation(), { passive: true });
   }
 
-  document.querySelectorAll("[data-pdf-preset]").forEach((btn) => {
+  pdfFilterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       if (pdfBuilding) return;
-      const preset = btn.dataset.pdfPreset;
-      pdfSelected.clear();
-      if (preset !== "NONE") {
-        DATA.forEach((p) => {
-          if (preset === "ALL" || String(p.field || "").toUpperCase() === preset) {
-            pdfSelected.add(pdfKey(p));
-          }
-        });
-      }
+      const type = btn.dataset.pdfFilterType;
+      const val = btn.dataset.pdfFilterVal;
+      if (type === "field") pdfField = val;
+      if (type === "use") pdfUse = val;
+      syncPdfFilterButtons();
       renderPdfList();
     });
   });
+
+  if (pdfSelectVisible) {
+    pdfSelectVisible.addEventListener("click", () => {
+      if (pdfBuilding) return;
+      getPdfVisibleProjects().forEach((p) => pdfSelected.add(pdfKey(p)));
+      renderPdfList();
+    });
+  }
+
+  if (pdfClear) {
+    pdfClear.addEventListener("click", () => {
+      if (pdfBuilding) return;
+      pdfSelected.clear();
+      renderPdfList();
+    });
+  }
 
   if (pdfDownload) {
     pdfDownload.addEventListener("click", async () => {
@@ -2981,14 +3038,18 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
       pdfDownload.textContent = "building pdf...";
 
       try {
-        const merged = await window.PDFLib.PDFDocument.create();
-        const ordered = filteredAndSortedProjects().filter((p) => pdfSelected.has(pdfKey(p)));
+        const ordered = sortProjects(DATA).filter((p) => pdfSelected.has(pdfKey(p)));
+        const buffers = await Promise.all(
+          ordered.map(async (p) => {
+            const url = `${PDF_BASE}${encodeURIComponent(pdfKey(p))}.pdf`;
+            const res = await fetch(url);
+            return res.ok ? res.arrayBuffer() : null;
+          })
+        );
 
-        for (const p of ordered) {
-          const url = `${PDF_BASE}${encodeURIComponent(pdfKey(p))}.pdf`;
-          const res = await fetch(url);
-          if (!res.ok) continue;
-          const bytes = await res.arrayBuffer();
+        const merged = await window.PDFLib.PDFDocument.create();
+        for (const bytes of buffers) {
+          if (!bytes) continue;
           const doc = await window.PDFLib.PDFDocument.load(bytes);
           const pages = await merged.copyPages(doc, doc.getPageIndices());
           pages.forEach((page) => merged.addPage(page));
@@ -3008,7 +3069,6 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
         console.error("PDF merge error:", err);
       } finally {
         pdfBuilding = false;
-        pdfDownload.textContent = "download pdf";
         updatePdfStatus();
       }
     });
@@ -3029,3 +3089,5 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
 </body>
 </html>
 ```[cite: 9]
+
+Üçünü de kaydettikten sonra **Actions > Build Project PDFs > Run workflow** çalıştırman yeterli; filmler düzelmiş ve dosya boyutu ciddi oranda küçülmüş olacak.
