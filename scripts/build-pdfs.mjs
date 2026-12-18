@@ -1,4 +1,7 @@
 import fs from "fs";
+import os from "os";
+import path from "path";
+import { execFileSync } from "child_process";
 import { chromium } from "playwright";
 import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 
@@ -29,8 +32,39 @@ function normalizeBaseName(urlOrFile) {
     .toLowerCase();
 }
 
+function compressPdfBuffer(rawBuffer) {
+  const tmpDir = os.tmpdir();
+  const stamp = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  const inPath = path.join(tmpDir, `in-${stamp}.pdf`);
+  const outPath = path.join(tmpDir, `out-${stamp}.pdf`);
+
+  try {
+    fs.writeFileSync(inPath, rawBuffer);
+    execFileSync("gs", [
+      "-sDEVICE=pdfwrite",
+      "-dCompatibilityLevel=1.4",
+      "-dPDFSETTINGS=/ebook",
+      "-dDownsampleColorImages=true",
+      "-dColorImageResolution=150",
+      "-dColorImageDownsampleType=/Bicubic",
+      "-dAutoRotatePages=/None",
+      "-dNOPAUSE",
+      "-dQUIET",
+      "-dBATCH",
+      `-sOutputFile=${outPath}`,
+      inPath,
+    ]);
+    return fs.readFileSync(outPath);
+  } catch (err) {
+    console.warn("Ghostscript sıkıştırma atlandı:", err.message);
+    return rawBuffer;
+  } finally {
+    if (fs.existsSync(inPath)) fs.unlinkSync(inPath);
+    if (fs.existsSync(outPath)) fs.unlinkSync(outPath);
+  }
+}
+
 async function run() {
-  // Orijinal sabit sıralamaları sitelerin JSON dosyalarından çek
   const [photoProjects, filmProjects] = await Promise.all([
     fetch("https://photography.denizalpaybak.com/projects.json").then((r) => r.json()),
     fetch("https://film.denizalpaybak.com/films.json").then((r) => r.json()),
@@ -69,9 +103,23 @@ async function run() {
     const page = await context.newPage();
 
     try {
+      if (field === "film") {
+        // Videoların oynayıp sonraki projeye otomatik atlamasını engelle; sadece posterler yüklensin
+        await page.addInitScript(() => {
+          HTMLMediaElement.prototype.play = function () {
+            return Promise.resolve();
+          };
+        });
+        await page.route(/\.mp4(\?|$)/i, (route) => route.abort());
+      }
+
       await page.goto(viewAllUrl, { waitUntil: "networkidle", timeout: 45000 });
 
-      // Açılış kilidinin kalkmasını bekle
+      if (field === "film") {
+        // Pasif otomatik geçiş zamanlayıcısını da iptal et
+        await page.keyboard.press("Home").catch(() => {});
+      }
+
       await page
         .waitForFunction(
           () => !document.documentElement.classList.contains("desktop-viewall-boot"),
@@ -79,25 +127,38 @@ async function run() {
         )
         .catch(() => {});
 
-      // Görsellerin ve fontların tam yüklenmesini bekle
       await page.evaluate(async () => {
         const imgs = Array.from(document.querySelectorAll("img"));
-        await Promise.all(
-          imgs.map((img) =>
-            img.complete
-              ? Promise.resolve()
-              : new Promise((res) => {
-                  img.addEventListener("load", res, { once: true });
-                  img.addEventListener("error", res, { once: true });
-                })
-          )
+        const videos = Array.from(document.querySelectorAll("video"));
+
+        const imgPromises = imgs.map((img) =>
+          img.complete
+            ? Promise.resolve()
+            : new Promise((res) => {
+                img.addEventListener("load", res, { once: true });
+                img.addEventListener("error", res, { once: true });
+              })
         );
+
+        const posterPromises = videos
+          .map((v) => v.poster)
+          .filter(Boolean)
+          .map(
+            (src) =>
+              new Promise((res) => {
+                const probe = new Image();
+                probe.onload = res;
+                probe.onerror = res;
+                probe.src = src;
+              })
+          );
+
+        await Promise.all([...imgPromises, ...posterPromises]);
         await document.fonts.ready;
       });
 
       await page.waitForTimeout(400);
 
-      // Her karenin/videonun orijinal JSON sırasını bulup kesin link katmanı ekle
       await page.evaluate(
         ({ baseProjectUrl, projectField, origList }) => {
           const normalize = (urlOrFile) => {
@@ -158,13 +219,15 @@ async function run() {
 
       await page.waitForTimeout(300);
 
-      const pdfBuffer = await page.pdf({
+      const rawPdfBuffer = await page.pdf({
         width: "1440px",
         height: "810px",
         printBackground: true,
         pageRanges: "1",
         margin: { top: "0px", right: "0px", bottom: "0px", left: "0px" },
       });
+
+      const pdfBuffer = compressPdfBuffer(rawPdfBuffer);
 
       await s3.send(
         new PutObjectCommand({
@@ -176,7 +239,7 @@ async function run() {
         })
       );
 
-      console.log(`Yüklendi: ${r2Key}`);
+      console.log(`Yüklendi: ${r2Key} (${Math.round(pdfBuffer.length / 1024)} KB)`);
     } catch (err) {
       console.error(`HATA (${r2Key}):`, err.message);
     } finally {
