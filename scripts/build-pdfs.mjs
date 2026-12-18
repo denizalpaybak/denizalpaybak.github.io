@@ -18,31 +18,31 @@ const s3 = new S3Client({
 
 const landingIndex = JSON.parse(fs.readFileSync("./landing-index.json", "utf8"));
 
-async function waitForPageReady(page) {
-  await page
-    .waitForFunction(
-      () => !document.documentElement.classList.contains("desktop-viewall-boot"),
-      { timeout: 15000 }
-    )
-    .catch(() => {});
-
-  await page.evaluate(async () => {
-    const imgs = Array.from(document.querySelectorAll("img"));
-    await Promise.all(
-      imgs.map((img) =>
-        img.complete
-          ? Promise.resolve()
-          : new Promise((res) => {
-              img.addEventListener("load", res, { once: true });
-              img.addEventListener("error", res, { once: true });
-            })
-      )
-    );
-    await document.fonts.ready;
-  });
+function normalizeBaseName(urlOrFile) {
+  const clean = String(urlOrFile || "").split("?")[0].split("#")[0];
+  const lastSegment = clean.split("/").pop() || "";
+  const decoded = decodeURIComponent(lastSegment);
+  return decoded
+    .replace(/_preview\.mp4$/i, "")
+    .replace(/_poster\.jpg$/i, "")
+    .replace(/\.[a-z0-9]+$/i, "")
+    .toLowerCase();
 }
 
 async function run() {
+  // Orijinal sabit sıralamaları sitelerin JSON dosyalarından çek
+  const [photoProjects, filmProjects] = await Promise.all([
+    fetch("https://photography.denizalpaybak.com/projects.json").then((r) => r.json()),
+    fetch("https://film.denizalpaybak.com/films.json").then((r) => r.json()),
+  ]);
+
+  const photoMap = new Map(
+    photoProjects.map((p) => [p.id, (p.images || []).map(normalizeBaseName)])
+  );
+  const filmMap = new Map(
+    filmProjects.map((p) => [p.id, (p.videos || []).map(normalizeBaseName)])
+  );
+
   const browser = await chromium.launch();
   const context = await browser.newContext({
     viewport: { width: 1440, height: 810 },
@@ -62,55 +62,78 @@ async function run() {
     const viewAllUrl = `${baseUrl}/?project=${encodeURIComponent(id)}&view=all`;
     const projectUrl = `${baseUrl}/?project=${encodeURIComponent(id)}`;
     const r2Key = `project-pdfs/${field}-${id}.pdf`;
+    const originalList =
+      field === "photography" ? photoMap.get(id) || [] : filmMap.get(id) || [];
 
     console.log(`Oluşturuluyor: ${r2Key} (${viewAllUrl})`);
     const page = await context.newPage();
 
     try {
-      // 1. Tur: Her küçük resme tıklayıp sitenin ürettiği gerçek URL'yi dosya adıyla eşleştir
       await page.goto(viewAllUrl, { waitUntil: "networkidle", timeout: 45000 });
-      await waitForPageReady(page);
 
-      const urlMap = await page.evaluate(async (fallbackUrl) => {
-        const map = {};
-        const buttons = Array.from(
-          document.querySelectorAll("#project-all-grid .project-all-thumb")
+      // Açılış kilidinin kalkmasını bekle
+      await page
+        .waitForFunction(
+          () => !document.documentElement.classList.contains("desktop-viewall-boot"),
+          { timeout: 15000 }
+        )
+        .catch(() => {});
+
+      // Görsellerin ve fontların tam yüklenmesini bekle
+      await page.evaluate(async () => {
+        const imgs = Array.from(document.querySelectorAll("img"));
+        await Promise.all(
+          imgs.map((img) =>
+            img.complete
+              ? Promise.resolve()
+              : new Promise((res) => {
+                  img.addEventListener("load", res, { once: true });
+                  img.addEventListener("error", res, { once: true });
+                })
+          )
         );
+        await document.fonts.ready;
+      });
 
-        for (const btn of buttons) {
-          const img = btn.querySelector("img");
-          const src = img ? img.currentSrc || img.src || "" : "";
-          if (!src) continue;
+      await page.waitForTimeout(400);
 
-          btn.click();
-          await new Promise((r) => setTimeout(r, 30));
-
-          const u = new URL(window.location.href);
-          u.searchParams.delete("view");
-          map[src] = u.toString() || fallbackUrl;
-        }
-        return map;
-      }, projectUrl);
-
-      // 2. Tur: View All sayfasını temiz aç (görseller önbellekten anında gelir) ve doğru linkleri yerleştir
-      await page.goto(viewAllUrl, { waitUntil: "networkidle", timeout: 45000 });
-      await waitForPageReady(page);
-
+      // Her karenin/videonun orijinal JSON sırasını bulup kesin link katmanı ekle
       await page.evaluate(
-        ({ linkMap, fallbackUrl }) => {
-          const gridImgs = Array.from(
-            document.querySelectorAll("#project-all-grid img")
-          );
-          const imgs = gridImgs.length
-            ? gridImgs
-            : Array.from(document.querySelectorAll("img"));
+        ({ baseProjectUrl, projectField, origList }) => {
+          const normalize = (urlOrFile) => {
+            const clean = String(urlOrFile || "").split("?")[0].split("#")[0];
+            const lastSegment = clean.split("/").pop() || "";
+            const decoded = decodeURIComponent(lastSegment);
+            return decoded
+              .replace(/_preview\.mp4$/i, "")
+              .replace(/_poster\.jpg$/i, "")
+              .replace(/\.[a-z0-9]+$/i, "")
+              .toLowerCase();
+          };
 
-          imgs.forEach((img) => {
-            const rect = img.getBoundingClientRect();
+          const mediaNodes = Array.from(
+            document.querySelectorAll(
+              "#project-all-grid img, #project-all-grid video"
+            )
+          );
+
+          mediaNodes.forEach((el) => {
+            const rect = el.getBoundingClientRect();
             if (rect.width < 10 || rect.height < 10) return;
 
-            const src = img.currentSrc || img.src || "";
-            const targetUrl = linkMap[src] || fallbackUrl;
+            const rawSource =
+              el.tagName === "VIDEO"
+                ? el.dataset.masterSrc || el.poster || el.currentSrc || el.src || ""
+                : el.currentSrc || el.src || "";
+
+            const baseName = normalize(rawSource);
+            const originalIndex = origList.indexOf(baseName);
+
+            let targetUrl = baseProjectUrl;
+            if (originalIndex >= 0) {
+              const param = projectField === "photography" ? "image" : "video";
+              targetUrl = `${baseProjectUrl}&${param}=${originalIndex + 1}`;
+            }
 
             const a = document.createElement("a");
             a.href = targetUrl;
@@ -126,10 +149,14 @@ async function run() {
             document.body.appendChild(a);
           });
         },
-        { linkMap: urlMap, fallbackUrl: projectUrl }
+        {
+          baseProjectUrl: projectUrl,
+          projectField: field,
+          origList: originalList,
+        }
       );
 
-      await page.waitForTimeout(400);
+      await page.waitForTimeout(300);
 
       const pdfBuffer = await page.pdf({
         width: "1440px",
