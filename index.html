@@ -9,6 +9,7 @@
 
 <link href="https://use.typekit.net/rmn7qgm.css" rel="stylesheet"/>
 <link href="https://use.typekit.net/rmn7qgm.css" rel="stylesheet"/>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js" defer></script>
 <style>
 
 /* =====================================================
@@ -2160,7 +2161,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     <div class="clean-index-footer">
       <div class="clean-index-footer-left">
         <a href="https://models.com/people/denizalp-aybak" target="_blank" rel="noopener">models.com</a>
-        <a href="./denizalp-aybak-portfolio.pdf" download="denizalp-aybak-portfolio.pdf">portfolio.pdf</a>
+        <button id="ci-pdf-trigger" type="button" style="appearance:none;border:0;background:transparent;color:inherit;font:inherit;padding:0;margin:0;cursor:pointer;text-align:left;">portfolio.pdf</button>
       </div>
       <div class="clean-index-footer-right">
         <a href="mailto:d@denizalpaybak.com">d@denizalpaybak.com</a>
@@ -2169,6 +2170,123 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     </div>
   </div>
 </div>
+
+<style id="ci-pdf-modal-style">
+#ci-pdf-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 25000;
+  background: #fff;
+  color: #000;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: var(--ci-font);
+  line-height: var(--ci-line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 260ms ease, visibility 0s linear 260ms;
+}
+#ci-pdf-modal.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 260ms ease, visibility 0s linear 0s;
+}
+.ci-pdf-box {
+  width: 34vw;
+  max-height: calc(100dvh - 120px);
+  display: flex;
+  flex-direction: column;
+}
+.ci-pdf-head,
+.ci-pdf-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex: 0 0 auto;
+}
+.ci-pdf-head {
+  margin-bottom: calc(var(--ci-font) * var(--ci-line));
+}
+.ci-pdf-foot {
+  margin-top: calc(var(--ci-font) * var(--ci-line));
+}
+.ci-pdf-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.ci-pdf-btn {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #000;
+  font: inherit;
+  line-height: inherit;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ci-pdf-btn:hover { text-decoration: underline; }
+.ci-pdf-btn:disabled { opacity: 0.35; cursor: default; text-decoration: none; }
+.ci-pdf-list {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  scrollbar-width: none;
+  min-height: 0;
+}
+.ci-pdf-list::-webkit-scrollbar { display: none; }
+.ci-pdf-row {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #000;
+  font: inherit;
+  line-height: inherit;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  cursor: pointer;
+  opacity: 0.38;
+  transition: opacity 150ms ease;
+}
+.ci-pdf-row:hover { opacity: 0.85; }
+.ci-pdf-row.selected { opacity: 1; text-decoration: underline; }
+.ci-pdf-row span:first-child { text-align: left; overflow: hidden; white-space: nowrap; }
+.ci-pdf-row span:last-child { text-align: right; padding-left: 20px; white-space: nowrap; flex: 0 0 auto; }
+@media (max-width: 900px) {
+  .ci-pdf-box { width: 85vw; max-height: calc(100dvh - 80px); }
+}
+</style>
+
+<div id="ci-pdf-modal" aria-hidden="true">
+  <div class="ci-pdf-box">
+    <div class="ci-pdf-head">
+      <div class="ci-pdf-actions">
+        <button class="ci-pdf-btn" data-pdf-preset="ALL" type="button">all</button><span class="ci-slash">&nbsp;/&nbsp;</span>
+        <button class="ci-pdf-btn" data-pdf-preset="PHOTOGRAPHY" type="button">photography</button><span class="ci-slash">&nbsp;/&nbsp;</span>
+        <button class="ci-pdf-btn" data-pdf-preset="FILM" type="button">film</button><span class="ci-slash">&nbsp;/&nbsp;</span>
+        <button class="ci-pdf-btn" data-pdf-preset="NONE" type="button">clear</button>
+      </div>
+      <button id="ci-pdf-close" class="ci-pdf-btn" type="button">close</button>
+    </div>
+
+    <div id="ci-pdf-list" class="ci-pdf-list"></div>
+
+    <div class="ci-pdf-foot">
+      <span id="ci-pdf-count">0 selected</span>
+      <button id="ci-pdf-download" class="ci-pdf-btn" type="button" disabled>download pdf</button>
+    </div>
+  </div>
+</div>
+
 <script id="clean-index-script">
 (async () => {
   "use strict";
@@ -2758,6 +2876,150 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     }
   },{passive:true});
 
+  // ================= ÇOKLU SEÇİMLİ PDF OLUŞTURUCU =================
+  const PDF_BASE = "https://library.denizalpaybak.com/project-pdfs/";
+  const pdfTrigger = document.getElementById("ci-pdf-trigger");
+  const pdfModal = document.getElementById("ci-pdf-modal");
+  const pdfList = document.getElementById("ci-pdf-list");
+  const pdfClose = document.getElementById("ci-pdf-close");
+  const pdfCount = document.getElementById("ci-pdf-count");
+  const pdfDownload = document.getElementById("ci-pdf-download");
+  const pdfSelected = new Set();
+  let pdfBuilding = false;
+
+  function pdfKey(p) {
+    return `${String(p.field || "").toLowerCase()}-${p.id}`;
+  }
+
+  function updatePdfStatus() {
+    const n = pdfSelected.size;
+    pdfCount.textContent = `${n} selected`;
+    pdfDownload.disabled = n === 0 || pdfBuilding;
+  }
+
+  function renderPdfList() {
+    if (!pdfList) return;
+    pdfList.innerHTML = "";
+    const items = filteredAndSortedProjects();
+    items.forEach((p) => {
+      const key = pdfKey(p);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ci-pdf-row" + (pdfSelected.has(key) ? " selected" : "");
+      btn.innerHTML = `<span>${p.title.toLowerCase()}</span><span>${p.date.toLowerCase()}</span>`;
+      btn.addEventListener("click", () => {
+        if (pdfBuilding) return;
+        if (pdfSelected.has(key)) {
+          pdfSelected.delete(key);
+          btn.classList.remove("selected");
+        } else {
+          pdfSelected.add(key);
+          btn.classList.add("selected");
+        }
+        updatePdfStatus();
+      });
+      pdfList.appendChild(btn);
+    });
+    updatePdfStatus();
+  }
+
+  function openPdfModal(show) {
+    if (!pdfModal) return;
+    if (show) {
+      renderPdfList();
+      pdfModal.classList.add("open");
+      pdfModal.setAttribute("aria-hidden", "false");
+    } else {
+      if (pdfBuilding) return;
+      pdfModal.classList.remove("open");
+      pdfModal.setAttribute("aria-hidden", "true");
+    }
+  }
+
+  if (pdfTrigger) {
+    pdfTrigger.addEventListener("click", (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      openPdfModal(true);
+    });
+  }
+
+  if (pdfClose) {
+    pdfClose.addEventListener("click", () => openPdfModal(false));
+  }
+
+  if (pdfModal) {
+    pdfModal.addEventListener("click", (e) => {
+      if (e.target === pdfModal) openPdfModal(false);
+    });
+    pdfModal.addEventListener("wheel", (e) => e.stopPropagation(), { passive: true });
+    pdfModal.addEventListener("touchstart", (e) => e.stopPropagation(), { passive: true });
+    pdfModal.addEventListener("touchend", (e) => e.stopPropagation(), { passive: true });
+  }
+
+  document.querySelectorAll("[data-pdf-preset]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (pdfBuilding) return;
+      const preset = btn.dataset.pdfPreset;
+      pdfSelected.clear();
+      if (preset !== "NONE") {
+        DATA.forEach((p) => {
+          if (preset === "ALL" || String(p.field || "").toUpperCase() === preset) {
+            pdfSelected.add(pdfKey(p));
+          }
+        });
+      }
+      renderPdfList();
+    });
+  });
+
+  if (pdfDownload) {
+    pdfDownload.addEventListener("click", async () => {
+      if (pdfBuilding || pdfSelected.size === 0 || !window.PDFLib) return;
+      pdfBuilding = true;
+      pdfDownload.disabled = true;
+      pdfDownload.textContent = "building pdf...";
+
+      try {
+        const merged = await window.PDFLib.PDFDocument.create();
+        const ordered = filteredAndSortedProjects().filter((p) => pdfSelected.has(pdfKey(p)));
+
+        for (const p of ordered) {
+          const url = `${PDF_BASE}${encodeURIComponent(pdfKey(p))}.pdf`;
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const bytes = await res.arrayBuffer();
+          const doc = await window.PDFLib.PDFDocument.load(bytes);
+          const pages = await merged.copyPages(doc, doc.getPageIndices());
+          pages.forEach((page) => merged.addPage(page));
+        }
+
+        const outBytes = await merged.save();
+        const blob = new Blob([outBytes], { type: "application/pdf" });
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = "denizalp-aybak-portfolio.pdf";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
+      } catch (err) {
+        console.error("PDF merge error:", err);
+      } finally {
+        pdfBuilding = false;
+        pdfDownload.textContent = "download pdf";
+        updatePdfStatus();
+      }
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && pdfModal && pdfModal.classList.contains("open")) {
+      openPdfModal(false);
+    }
+  });
+
   // BAŞLATMA
   renderIndex(); setStaticCase(indexButton,true); setStaticCase(infoButton,false); morphTopState(); setLogoState(0);
   fetchLiveProjects();
@@ -2766,3 +3028,4 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
 </script>
 </body>
 </html>
+```[cite: 9]
