@@ -16,7 +16,7 @@
    RESET
    ===================================================== */
 
-* {
+* {const url = `${PDF_BASE}${encodeURIComponent(pdfKey(p))}.pdf?t=${Date.now()}`;
     box-sizing: border-box;
 }
 
@@ -3041,7 +3041,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
         const ordered = sortProjects(DATA).filter((p) => pdfSelected.has(pdfKey(p)));
         const buffers = await Promise.all(
           ordered.map(async (p) => {
-            const url = `${PDF_BASE}${encodeURIComponent(pdfKey(p))}.pdf`;
+            const url = `${PDF_BASE}${encodeURIComponent(pdfKey(p))}.pdf?t=${Date.now()}`;
             const res = await fetch(url);
             return res.ok ? res.arrayBuffer() : null;
           })
