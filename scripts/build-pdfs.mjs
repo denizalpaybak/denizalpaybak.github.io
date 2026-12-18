@@ -18,6 +18,30 @@ const s3 = new S3Client({
 
 const landingIndex = JSON.parse(fs.readFileSync("./landing-index.json", "utf8"));
 
+async function waitForPageReady(page) {
+  await page
+    .waitForFunction(
+      () => !document.documentElement.classList.contains("desktop-viewall-boot"),
+      { timeout: 15000 }
+    )
+    .catch(() => {});
+
+  await page.evaluate(async () => {
+    const imgs = Array.from(document.querySelectorAll("img"));
+    await Promise.all(
+      imgs.map((img) =>
+        img.complete
+          ? Promise.resolve()
+          : new Promise((res) => {
+              img.addEventListener("load", res, { once: true });
+              img.addEventListener("error", res, { once: true });
+            })
+      )
+    );
+    await document.fonts.ready;
+  });
+}
+
 async function run() {
   const browser = await chromium.launch();
   const context = await browser.newContext({
@@ -43,36 +67,37 @@ async function run() {
     const page = await context.newPage();
 
     try {
+      // 1. Tur: Her küçük resme tıklayıp sitenin ürettiği gerçek URL'yi dosya adıyla eşleştir
       await page.goto(viewAllUrl, { waitUntil: "networkidle", timeout: 45000 });
+      await waitForPageReady(page);
 
-      // Açılış kilidinin kalkmasını ve tüm görsellerin yüklenmesini bekle
-      await page
-        .waitForFunction(
-          () => !document.documentElement.classList.contains("desktop-viewall-boot"),
-          { timeout: 15000 }
-        )
-        .catch(() => {});
-
-      await page.evaluate(async () => {
-        const imgs = Array.from(document.querySelectorAll("img"));
-        await Promise.all(
-          imgs.map((img) =>
-            img.complete
-              ? Promise.resolve()
-              : new Promise((res) => {
-                  img.addEventListener("load", res, { once: true });
-                  img.addEventListener("error", res, { once: true });
-                })
-          )
+      const urlMap = await page.evaluate(async (fallbackUrl) => {
+        const map = {};
+        const buttons = Array.from(
+          document.querySelectorAll("#project-all-grid .project-all-thumb")
         );
-      });
 
-      // Fontların tam yüklenmesini bekle
-      await page.evaluate(() => document.fonts.ready);
+        for (const btn of buttons) {
+          const img = btn.querySelector("img");
+          const src = img ? img.currentSrc || img.src || "" : "";
+          if (!src) continue;
 
-      // Her karenin dosya adındaki gerçek numarayı okuyup tıklanabilir link ekle
+          btn.click();
+          await new Promise((r) => setTimeout(r, 30));
+
+          const u = new URL(window.location.href);
+          u.searchParams.delete("view");
+          map[src] = u.toString() || fallbackUrl;
+        }
+        return map;
+      }, projectUrl);
+
+      // 2. Tur: View All sayfasını temiz aç (görseller önbellekten anında gelir) ve doğru linkleri yerleştir
+      await page.goto(viewAllUrl, { waitUntil: "networkidle", timeout: 45000 });
+      await waitForPageReady(page);
+
       await page.evaluate(
-        ({ baseProjectUrl, projectField }) => {
+        ({ linkMap, fallbackUrl }) => {
           const gridImgs = Array.from(
             document.querySelectorAll("#project-all-grid img")
           );
@@ -80,20 +105,12 @@ async function run() {
             ? gridImgs
             : Array.from(document.querySelectorAll("img"));
 
-          imgs.forEach((img, index) => {
+          imgs.forEach((img) => {
             const rect = img.getBoundingClientRect();
             if (rect.width < 10 || rect.height < 10) return;
 
             const src = img.currentSrc || img.src || "";
-            const match = src.match(/[_-](\d+)(?:\.[a-z0-9]+)?(?:\?.*)?$/i);
-            const realNumber = match ? parseInt(match[1], 10) : index + 1;
-
-            let targetUrl = baseProjectUrl;
-            if (projectField === "photography") {
-              targetUrl = `${baseProjectUrl}&image=${realNumber}`;
-            } else if (projectField === "film" && imgs.length > 1) {
-              targetUrl = `${baseProjectUrl}&video=${realNumber}`;
-            }
+            const targetUrl = linkMap[src] || fallbackUrl;
 
             const a = document.createElement("a");
             a.href = targetUrl;
@@ -109,10 +126,10 @@ async function run() {
             document.body.appendChild(a);
           });
         },
-        { baseProjectUrl: projectUrl, projectField: field }
+        { linkMap: urlMap, fallbackUrl: projectUrl }
       );
 
-      await page.waitForTimeout(500);
+      await page.waitForTimeout(400);
 
       const pdfBuffer = await page.pdf({
         width: "1440px",
