@@ -70,7 +70,7 @@ async function run() {
       // Fontların tam yüklenmesini bekle
       await page.evaluate(() => document.fonts.ready);
 
-      // Her karenin tam koordinatına kendi numarasına giden tıklanabilir link katmanı ekle
+      // Her karenin dosya adındaki gerçek numarayı okuyup tıklanabilir link ekle
       await page.evaluate(
         ({ baseProjectUrl, projectField }) => {
           const gridImgs = Array.from(
@@ -84,11 +84,15 @@ async function run() {
             const rect = img.getBoundingClientRect();
             if (rect.width < 10 || rect.height < 10) return;
 
+            const src = img.currentSrc || img.src || "";
+            const match = src.match(/[_-](\d+)(?:\.[a-z0-9]+)?(?:\?.*)?$/i);
+            const realNumber = match ? parseInt(match[1], 10) : index + 1;
+
             let targetUrl = baseProjectUrl;
             if (projectField === "photography") {
-              targetUrl = `${baseProjectUrl}&image=${index + 1}`;
+              targetUrl = `${baseProjectUrl}&image=${realNumber}`;
             } else if (projectField === "film" && imgs.length > 1) {
-              targetUrl = `${baseProjectUrl}&video=${index + 1}`;
+              targetUrl = `${baseProjectUrl}&video=${realNumber}`;
             }
 
             const a = document.createElement("a");
