@@ -16,7 +16,7 @@
    RESET
    ===================================================== */
 
-* {const url = `${PDF_BASE}${encodeURIComponent(pdfKey(p))}.pdf?t=${Date.now()}`;
+* {
     box-sizing: border-box;
 }
 
@@ -1883,7 +1883,7 @@ html.clean-index-boot .contact,
 html.clean-index-boot .portfolio-download { visibility:hidden !important; }
 </style>
 <script>
-document.documentElement.classList.add('clean-index-boot');
+document.documentElement.classList.add('clean-index-boot', 'image-mode-active');
 </script>
 <style id="clean-index-system">
 /* =========================================================
@@ -2065,7 +2065,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     <div id="clean-index-preview" class="ci-preview-item" aria-hidden="true"></div>
   </div>
 
-  <div id="clean-image-view">
+  <div id="clean-image-view" class="active">
     <div id="ci-gallery-track" class="ci-gallery-track"></div>
   </div>
 
@@ -2119,7 +2119,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
             <div class="ci-display-row">
                 <div class="ci-filter-label">view:</div>
                 <div class="ci-filter-options">
-                    <button class="ci-filter-btn active ci-display-btn" data-val="text">text</button><span class="ci-slash">&nbsp;\&nbsp;</span><button class="ci-filter-btn ci-display-btn" data-val="image">image</button>
+                    <button class="ci-filter-btn active ci-display-btn" data-val="image">image</button><span class="ci-slash">&nbsp;\&nbsp;</span><button class="ci-filter-btn ci-display-btn" data-val="text">text</button>
                 </div>
             </div>
         </div>
@@ -2230,7 +2230,6 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
   cursor: pointer;
   white-space: nowrap;
 }
-.ci-pdf-btn:hover { text-decoration: underline; }
 .ci-pdf-btn.active { text-decoration: underline; pointer-events: none; }
 .ci-pdf-btn:disabled { opacity: 0.35; cursor: default; text-decoration: none; }
 .ci-pdf-list {
@@ -2257,7 +2256,10 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
   opacity: 0.38;
   transition: opacity 150ms ease;
 }
-.ci-pdf-row:hover { opacity: 0.85; }
+@media (hover: hover) {
+  .ci-pdf-btn:hover { text-decoration: underline; }
+  .ci-pdf-row:hover { opacity: 0.85; }
+}
 .ci-pdf-row.selected { opacity: 1; text-decoration: underline; }
 .ci-pdf-row span:first-child { text-align: left; overflow: hidden; white-space: nowrap; }
 .ci-pdf-row span:last-child { text-align: right; padding-left: 20px; white-space: nowrap; flex: 0 0 auto; }
@@ -2324,9 +2326,9 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
 
   if (!shell) return;
   document.documentElement.classList.remove("clean-index-boot");
-  document.documentElement.classList.add("clean-index-live");
+  document.documentElement.classList.add("clean-index-live", "image-mode-active");
 
-  let activeView = "index", activeField = "ALL", activeUse = "ALL", displayMode = "text", sortKey = "sortDate", sortDirection = -1;
+  let activeView = "index", activeField = "ALL", activeUse = "ALL", displayMode = "image", sortKey = "sortDate", sortDirection = -1;
   let currentRows = [], previewRow = null;
   let indexPointerHover = false, infoPointerHover = false, lastTappedId = null;
   let isMasterHeightLocked = false; 
@@ -3088,4 +3090,3 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
 </script>
 </body>
 </html>
-```[cite: 9]
