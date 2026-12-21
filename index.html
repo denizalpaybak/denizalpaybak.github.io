@@ -1911,9 +1911,8 @@ document.documentElement.classList.add('clean-index-boot', 'image-mode-active');
 .ci-gallery-track::-webkit-scrollbar { display: none; }
 
 /* ================= DESKTOP: GERÇEK COLLAGE (KESİŞEN) DÜZEN ================= */
-.ci-gallery-item { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; pointer-events: auto; margin: 0 2vw; }
+.ci-gallery-item { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; pointer-events: auto; margin: 0 2vw; cursor: pointer; }
 
-/* İçe geçmeli (overlapping) x ekseni negatif marginleri BURADA GERİ GELDİ! */
 .ci-gallery-item:nth-child(7n+1) { align-self: flex-start; margin-top: 10vh; max-width: 40vw; max-height: 60vh; z-index: 1; }
 .ci-gallery-item:nth-child(7n+2) { align-self: flex-end; margin-bottom: 12vh; margin-left: -8vw; max-width: 50vw; max-height: 50vh; z-index: 2; }
 .ci-gallery-item:nth-child(7n+3) { align-self: center; margin-top: -15vh; margin-left: 2vw; max-width: 35vw; max-height: 55vh; z-index: 3; }
@@ -1951,7 +1950,6 @@ document.documentElement.classList.add('clean-index-boot', 'image-mode-active');
 /* ================= KİLİTLİ MASTER BLOCK MİMARİSİ ================= */
 .ci-master-block { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 34vw; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; z-index: 20; max-height: calc(100vh - 120px); }
 
-/* Aradaki 1 Satırlık Boşluklar (Margin) */
 #ci-filters-top { flex: 0 0 auto; margin-bottom: calc(var(--ci-font) * var(--ci-line)); pointer-events: auto; }
 #ci-list-middle { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; overflow: hidden; pointer-events: auto; min-height: 0; }
 #ci-filters-bottom { flex: 0 0 auto; margin-top: calc(var(--ci-font) * var(--ci-line)); display: flex; justify-content: flex-end; pointer-events: auto; }
@@ -1959,12 +1957,10 @@ document.documentElement.classList.add('clean-index-boot', 'image-mode-active');
 .clean-index-table-wrap { width: 100%; max-height: 100%; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; }
 .clean-index-table-wrap::-webkit-scrollbar { display: none; }
 
-/* Image Modunda Tablo Gizlenir (Hover Bug'ı Çözümü) */
 html.image-mode-active #ci-list-middle,
 html.image-mode-active .clean-index-table-wrap,
 html.image-mode-active .clean-index-table { opacity: 0; visibility: hidden; pointer-events: none !important; }
 
-/* FİLTRELER ("em" ile esnek 2.8em daraltılmış genişlik kilitlendi) */
 .ci-filter-row { display: flex; align-items: baseline; justify-content: flex-start; width: 100%; margin: 0; }
 .ci-filter-label { display: inline-block; width: 2.8em; flex: 0 0 auto; text-align: left; opacity: 1; margin: 0; white-space: nowrap; }
 .ci-filter-options { display: flex; align-items: baseline; flex-wrap: wrap; }
@@ -2012,21 +2008,18 @@ html.image-mode-active .clean-index-table { opacity: 0; visibility: hidden; poin
 #ci-endcard-container { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; visibility: hidden; transition: opacity 400ms ease, visibility 0s linear 400ms; pointer-events: none; z-index: 100; color: #fff; }
 #ci-endcard-btn { pointer-events: auto; }
 
-/* ================= MOBİL (Kesilme Korumalı ve X-Ekseni Kesişmeli) ================= */
+/* ================= MOBİL ================= */
 @media (max-width: 900px) {
   :root { --ci-side: 24px; --ci-top: 20px; --ci-bottom: 18px; --ci-font: 13px; }
   
   .ci-master-block { width: 85vw !important; max-height: calc(100vh - 80px) !important; }
 
-  /* Text Preview Küçültüldü ve Tam Ortalandı */
   .ci-preview-item { position: fixed !important; left: 50% !important; top: 50% !important; bottom: auto !important; transform: translate(-50%, -50%) !important; width: 80vw; height: 38vh; align-items: center; justify-content: center; }
   .ci-preview-item.visible { transform: translate(-50%, -50%) !important; }
 
-  /* MOBİL İÇİN KESİŞEN VE ÜST/ALT GÜVENLİ COLLAGE DÜZENİ */
   .ci-gallery-track { padding: 0 10vw 0 4vw; gap: 0; }
   .ci-gallery-item { margin: 0; max-height: 45vh; max-width: 90vw; }
   
-  /* Mobilde üst bar kesilmesini önlemek için margin-top'lar min 12vh'ye çekildi, alt bar için min 12vh margin-bottom! */
   .ci-gallery-item:nth-child(5n+1) { align-self: flex-start; margin-top: 12vh; max-width: 80vw; max-height: 50vh; z-index: 1; }
   .ci-gallery-item:nth-child(5n+2) { align-self: flex-end; margin-bottom: 14vh; margin-left: -12vw; max-width: 85vw; max-height: 40vh; z-index: 2; }
   .ci-gallery-item:nth-child(5n+3) { align-self: center; margin-top: -5vh; margin-left: 4vw; max-width: 75vw; max-height: 50vh; z-index: 3; }
@@ -2195,15 +2188,52 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
   pointer-events: auto;
   transition: opacity 260ms ease, visibility 0s linear 0s;
 }
+#ci-pdf-gallery-view {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+#ci-pdf-modal.pdf-image-mode #ci-pdf-gallery-view {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+}
+.ci-pdf-gallery-item .ci-gallery-media {
+  filter: grayscale(100%);
+  opacity: 0.35;
+  transition: filter 200ms ease, opacity 200ms ease;
+}
+.ci-pdf-gallery-item.selected .ci-gallery-media {
+  filter: grayscale(0%);
+  opacity: 1;
+}
+@media (hover: hover) {
+  .ci-pdf-gallery-item:not(.selected):hover .ci-gallery-media {
+    opacity: 0.72;
+  }
+}
 .ci-pdf-box {
+  position: relative;
+  z-index: 20;
   width: 34vw;
   max-height: calc(100dvh - 120px);
   display: flex;
   flex-direction: column;
+  pointer-events: auto;
+}
+#ci-pdf-modal.pdf-image-mode .ci-pdf-box {
+  pointer-events: none;
+  mix-blend-mode: difference;
+  color: #fff;
 }
 .ci-pdf-head {
   flex: 0 0 auto;
   margin-bottom: calc(var(--ci-font) * var(--ci-line));
+  pointer-events: auto;
 }
 .ci-pdf-head-row {
   display: flex;
@@ -2211,18 +2241,27 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
   align-items: baseline;
   gap: 16px;
 }
+.ci-pdf-view-row {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  flex: 0 0 auto;
+  margin-top: calc(var(--ci-font) * var(--ci-line));
+  pointer-events: auto;
+}
 .ci-pdf-foot {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
   flex: 0 0 auto;
   margin-top: calc(var(--ci-font) * var(--ci-line));
+  pointer-events: auto;
 }
 .ci-pdf-btn {
   appearance: none;
   border: 0;
   background: transparent;
-  color: #000;
+  color: inherit;
   font: inherit;
   line-height: inherit;
   padding: 0;
@@ -2237,13 +2276,19 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
   overflow-y: auto;
   scrollbar-width: none;
   min-height: 0;
+  transition: opacity 220ms ease;
 }
 .ci-pdf-list::-webkit-scrollbar { display: none; }
+#ci-pdf-modal.pdf-image-mode .ci-pdf-list {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none !important;
+}
 .ci-pdf-row {
   appearance: none;
   border: 0;
   background: transparent;
-  color: #000;
+  color: inherit;
   font: inherit;
   line-height: inherit;
   padding: 0;
@@ -2269,6 +2314,10 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
 </style>
 
 <div id="ci-pdf-modal" aria-hidden="true">
+  <div id="ci-pdf-gallery-view">
+    <div id="ci-pdf-gallery-track" class="ci-gallery-track"></div>
+  </div>
+
   <div class="ci-pdf-box">
     <div class="ci-pdf-head">
       <div class="ci-pdf-head-row">
@@ -2291,6 +2340,13 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     </div>
 
     <div id="ci-pdf-list" class="ci-pdf-list"></div>
+
+    <div class="ci-pdf-view-row">
+      <div class="ci-filter-label">view:</div>
+      <div class="ci-filter-options">
+        <button class="ci-pdf-btn active" data-pdf-view="image" type="button">image</button><span class="ci-slash">&nbsp;\&nbsp;</span><button class="ci-pdf-btn" data-pdf-view="text" type="button">text</button>
+      </div>
+    </div>
 
     <div class="ci-pdf-foot">
       <div>
@@ -2352,7 +2408,8 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
             return {
                 id: item.id, title: mediaData.title || "untitled", date: mediaData.date || "", type: isPhoto ? "photo" : "film",
                 field: item.field, use: item.use, sortDate: item.sortDate, images: mediaData.images || null,
-                videos: mediaData.videos || null, media: mediaData.media || null, coverOverride: mediaData.coverOverride || null, _order: index
+                videos: mediaData.videos || null, media: mediaData.media || null, coverOverride: mediaData.coverOverride || null,
+                excludePreview: Array.isArray(mediaData.excludePreview) ? mediaData.excludePreview : [], _order: index
             };
         }).filter(Boolean);
         
@@ -2416,7 +2473,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
 
   function goToProject(p) { window.location.href = (p.type === "photo" ? PHOTO_SITE : FILM_SITE) + "?project=" + encodeURIComponent(p.id) + "&view=all"; }
 
-  // LAZER TARAMALI HOVER (Titreme Tamamen Engellendi)
+  // LAZER TARAMALI HOVER
   document.addEventListener('pointermove', e => {
       if(window.innerWidth <= 900 || displayMode === 'image') return;
       const els = document.elementsFromPoint(e.clientX, e.clientY);
@@ -2536,7 +2593,6 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
       renderHeaders(); renderTableData(); 
       renderGallery(); 
       
-      // EDİTORYAL KİLİT MİMARİSİ: Site açıldığında ölçüp yüksekliği dondurur.
       if (!isMasterHeightLocked && activeField === 'ALL' && activeUse === 'ALL' && DATA.length > 0) {
           setTimeout(() => {
               const block = document.getElementById('ci-master-block');
@@ -2558,10 +2614,13 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
       if(project.media) project.media.forEach(m => medias.push(m));
       
       let unique = [...new Set(medias)];
+      const excluded = new Set((project.excludePreview || []).map(x => String(x).toLowerCase()));
+      let pool = unique.filter(m => !excluded.has(String(m).toLowerCase()));
+      if(pool.length === 0) pool = unique;
       
       let m = null;
-      if(unique.length > 0) {
-          m = unique[Math.floor(Math.random() * unique.length)];
+      if(pool.length > 0) {
+          m = pool[Math.floor(Math.random() * pool.length)];
       } else {
           if(project.type === 'photo') m = (project.images && project.images[0]) || null;
           else m = (project.videos && project.videos[0]) || null;
@@ -2636,24 +2695,19 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
       requestAnimationFrame(() => { gTrack.scrollLeft = 0; });
   }
 
-  // MASAÜSTÜ WHEEL İLE YATAY SCROLL & ENDCARD
   let wheelAccumulator = 0, wheelResetTimer = null;
   
   gTrack.addEventListener('wheel', e => {
       const isBlackCard = document.body.classList.contains('landing-aybak-active');
       if (displayMode === 'image' && !isBlackCard) {
-          
           if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
               const maxScroll = gTrack.scrollWidth - gTrack.clientWidth;
-              
-              if (e.deltaY > 0) { // Aşağı Kaydırma -> Sağa
-                  if (gTrack.scrollLeft >= maxScroll - 2) {
-                      // Son
-                  } else {
+              if (e.deltaY > 0) {
+                  if (gTrack.scrollLeft < maxScroll - 2) {
                       e.preventDefault();
                       gTrack.scrollLeft += e.deltaY;
                   }
-              } else { // Yukarı Kaydırma -> Sola
+              } else {
                   if (gTrack.scrollLeft > 2) {
                       e.preventDefault();
                       gTrack.scrollLeft += e.deltaY;
@@ -2663,7 +2717,6 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
       }
   }, { passive: false });
 
-  // GALERİ İÇİ KUSURSUZ TIKLAMA VE MOBİL HOVER
   galleryView.addEventListener('click', (e) => {
       let item = e.target.closest('.ci-gallery-item');
       if(item) {
@@ -2673,7 +2726,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
                   let proj = DATA.find(p=>p.id===id);
                   if(proj) goToProject(proj);
               } else {
-                  document.querySelectorAll('.ci-gallery-item').forEach(el=>el.classList.remove('mobile-active'));
+                  document.querySelectorAll('#ci-gallery-track .ci-gallery-item').forEach(el=>el.classList.remove('mobile-active'));
                   item.classList.add('mobile-active');
                   activeGalleryId = id;
               }
@@ -2682,7 +2735,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
               if(proj) goToProject(proj);
           }
       } else if (window.innerWidth <= 900) {
-          document.querySelectorAll('.ci-gallery-item').forEach(el=>el.classList.remove('mobile-active'));
+          document.querySelectorAll('#ci-gallery-track .ci-gallery-item').forEach(el=>el.classList.remove('mobile-active'));
           activeGalleryId = null;
       }
   });
@@ -2695,7 +2748,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
           indexView.setAttribute('aria-hidden', 'false'); infoView.setAttribute('aria-hidden', 'true');
           if (displayMode === 'image') {
               galleryView.classList.add('active');
-              gTrack.scrollLeft = 0; // Başa sarar
+              gTrack.scrollLeft = 0;
           }
       } else {
           infoView.classList.add('active'); indexView.classList.remove('active');
@@ -2734,13 +2787,11 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
   indexButton.addEventListener('click',()=>switchView('index'));
   infoButton.addEventListener('click',()=>switchView('info'));
 
-  // ================= DEEPLINK ENTEGRASYONU =================
   const urlParams = new URLSearchParams(window.location.search);
   if (urlParams.get('view') === 'info') {
       setTimeout(() => switchView('info'), 50); 
   }
 
-  // TEXT MODU MOBİL TIKLAMA (Boşlukları kapatır)
   document.addEventListener("click", (e) => {
     const isBlackCard = document.body.classList.contains('landing-aybak-active');
     if (isBlackCard || displayMode === 'image') return; 
@@ -2765,7 +2816,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     }
   }, true); 
 
-  // ================= 6 ADIMLI LOGO MORPH KUSURSUZ MİMARİ =================
+  // ================= 6 ADIMLI LOGO MORPH =================
   const ecBtn = document.getElementById("ci-endcard-btn"), wlBtn = document.getElementById("ci-white-logo-btn");
   let logoState = 0, logoTarget = 0, logoTimer = null, ecFinishing = false;
   const upperA = ["A", "Y", "B", "A", "K"], lowerA = ["a", "y", "b", "a", "k"];
@@ -2826,7 +2877,6 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
       });
   });
 
-  // KLAVYE KONTROLLERİ: SAĞ/SOL OK = KAYDIR, AŞAĞI OK = ENDCARD
   document.addEventListener('keydown', event => {
     const isBlackCard = document.body.classList.contains('landing-aybak-active');
     
@@ -2843,7 +2893,6 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     }
   });
 
-  // TEKERLEK (SCROLL) ENDCARD TETİKLEME KONTROLLERİ
   document.addEventListener('wheel', event => {
     const isBlackCard = document.body.classList.contains('landing-aybak-active');
     if(event.target.closest('.clean-index-footer') || event.target.closest('.clean-index-topbar') || event.target.closest('.ci-display-row')) return;
@@ -2866,7 +2915,6 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     else if (isBlackCard && wheelAccumulator <= -48) { event.preventDefault(); wheelAccumulator = 0; openEndCard(false); }
   }, {passive: false});
 
-  // MOBİL KAYDIRMA (SWIPE) ENDCARD KONTROLLERİ
   let lastTouchY = null, lastTouchX = null;
   document.addEventListener('touchstart',event=>{ 
       if(event.changedTouches[0]) {
@@ -2901,18 +2949,30 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
   const pdfTrigger = document.getElementById("ci-pdf-trigger");
   const pdfModal = document.getElementById("ci-pdf-modal");
   const pdfList = document.getElementById("ci-pdf-list");
+  const pdfGalleryTrack = document.getElementById("ci-pdf-gallery-track");
   const pdfClose = document.getElementById("ci-pdf-close");
   const pdfSelectVisible = document.getElementById("ci-pdf-select-visible");
   const pdfClear = document.getElementById("ci-pdf-clear");
   const pdfDownload = document.getElementById("ci-pdf-download");
   const pdfFilterBtns = document.querySelectorAll("[data-pdf-filter-type]");
+  const pdfViewBtns = document.querySelectorAll("[data-pdf-view]");
   const pdfSelected = new Set();
+  const pdfMediaCache = new Map();
   let pdfField = "ALL";
   let pdfUse = "ALL";
+  let pdfDisplayMode = "image";
   let pdfBuilding = false;
 
   function pdfKey(p) {
     return `${String(p.field || "").toLowerCase()}-${p.id}`;
+  }
+
+  function getPdfMediaFor(p) {
+    const key = pdfKey(p);
+    if (!pdfMediaCache.has(key)) {
+      pdfMediaCache.set(key, randomMediaFor(p));
+    }
+    return pdfMediaCache.get(key);
   }
 
   function getPdfVisibleProjects() {
@@ -2932,6 +2992,20 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     pdfDownload.disabled = n === 0 || pdfBuilding;
   }
 
+  function syncPdfSelectionUI() {
+    if (pdfList) {
+      pdfList.querySelectorAll(".ci-pdf-row").forEach((row) => {
+        row.classList.toggle("selected", pdfSelected.has(row.dataset.pdfKey));
+      });
+    }
+    if (pdfGalleryTrack) {
+      pdfGalleryTrack.querySelectorAll(".ci-pdf-gallery-item").forEach((item) => {
+        item.classList.toggle("selected", pdfSelected.has(item.dataset.pdfKey));
+      });
+    }
+    updatePdfStatus();
+  }
+
   function syncPdfFilterButtons() {
     pdfFilterBtns.forEach((btn) => {
       const type = btn.dataset.pdfFilterType;
@@ -2939,6 +3013,15 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
       const isActive = (type === "field" && val === pdfField) || (type === "use" && val === pdfUse);
       btn.classList.toggle("active", isActive);
     });
+  }
+
+  function syncPdfViewMode() {
+    pdfViewBtns.forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.pdfView === pdfDisplayMode);
+    });
+    if (pdfModal) {
+      pdfModal.classList.toggle("pdf-image-mode", pdfDisplayMode === "image");
+    }
   }
 
   function renderPdfList() {
@@ -2949,22 +3032,71 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
       const key = pdfKey(p);
       const btn = document.createElement("button");
       btn.type = "button";
+      btn.dataset.pdfKey = key;
       btn.className = "ci-pdf-row" + (pdfSelected.has(key) ? " selected" : "");
       btn.innerHTML = `<span>${p.title.toLowerCase()}</span><span>${p.date.toLowerCase()}</span>`;
       btn.addEventListener("click", () => {
         if (pdfBuilding) return;
-        if (pdfSelected.has(key)) {
-          pdfSelected.delete(key);
-          btn.classList.remove("selected");
-        } else {
-          pdfSelected.add(key);
-          btn.classList.add("selected");
-        }
-        updatePdfStatus();
+        if (pdfSelected.has(key)) pdfSelected.delete(key);
+        else pdfSelected.add(key);
+        syncPdfSelectionUI();
       });
       pdfList.appendChild(btn);
     });
     updatePdfStatus();
+  }
+
+  function renderPdfGallery() {
+    if (!pdfGalleryTrack) return;
+    pdfGalleryTrack.innerHTML = "";
+    const items = getPdfVisibleProjects();
+    items.forEach((p) => {
+      const src = getPdfMediaFor(p);
+      if (!src) return;
+      const key = pdfKey(p);
+      const div = document.createElement("div");
+      div.className = "ci-gallery-item ci-pdf-gallery-item" + (pdfSelected.has(key) ? " selected" : "");
+      div.dataset.pdfKey = key;
+
+      const el = document.createElement(src.endsWith(".mp4") ? "video" : "img");
+      el.className = "ci-gallery-media";
+      if (el.tagName === "IMG") {
+        el.src = src;
+      } else {
+        el.src = src;
+        el.muted = true;
+        el.autoplay = true;
+        el.loop = true;
+        el.playsInline = true;
+        el.preload = "auto";
+        el.setAttribute("playsinline", "");
+        el.setAttribute("webkit-playsinline", "");
+      }
+      div.appendChild(el);
+
+      const info = document.createElement("div");
+      info.className = "ci-gallery-info";
+      info.innerHTML = `<span>${p.title.toLowerCase()}</span><span>${p.date.toLowerCase()}</span>`;
+      div.appendChild(info);
+
+      div.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (pdfBuilding) return;
+        if (pdfSelected.has(key)) pdfSelected.delete(key);
+        else pdfSelected.add(key);
+        syncPdfSelectionUI();
+      });
+
+      pdfGalleryTrack.appendChild(div);
+    });
+    requestAnimationFrame(() => {
+      pdfGalleryTrack.scrollLeft = 0;
+    });
+  }
+
+  function renderPdfContent() {
+    renderPdfList();
+    renderPdfGallery();
   }
 
   function openPdfModal(show) {
@@ -2972,8 +3104,10 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     if (show) {
       pdfField = activeField;
       pdfUse = activeUse;
+      pdfDisplayMode = displayMode;
       syncPdfFilterButtons();
-      renderPdfList();
+      syncPdfViewMode();
+      renderPdfContent();
       pdfModal.classList.add("open");
       pdfModal.setAttribute("aria-hidden", "false");
     } else {
@@ -2995,6 +3129,19 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     pdfClose.addEventListener("click", () => openPdfModal(false));
   }
 
+  if (pdfGalleryTrack) {
+    pdfGalleryTrack.addEventListener(
+      "wheel",
+      (e) => {
+        if (pdfDisplayMode === "image" && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+          e.preventDefault();
+          pdfGalleryTrack.scrollLeft += e.deltaY;
+        }
+      },
+      { passive: false }
+    );
+  }
+
   if (pdfModal) {
     pdfModal.addEventListener("click", (e) => {
       if (e.target === pdfModal) openPdfModal(false);
@@ -3012,7 +3159,15 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
       if (type === "field") pdfField = val;
       if (type === "use") pdfUse = val;
       syncPdfFilterButtons();
-      renderPdfList();
+      renderPdfContent();
+    });
+  });
+
+  pdfViewBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (pdfBuilding) return;
+      pdfDisplayMode = btn.dataset.pdfView;
+      syncPdfViewMode();
     });
   });
 
@@ -3020,7 +3175,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     pdfSelectVisible.addEventListener("click", () => {
       if (pdfBuilding) return;
       getPdfVisibleProjects().forEach((p) => pdfSelected.add(pdfKey(p)));
-      renderPdfList();
+      syncPdfSelectionUI();
     });
   }
 
@@ -3028,7 +3183,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     pdfClear.addEventListener("click", () => {
       if (pdfBuilding) return;
       pdfSelected.clear();
-      renderPdfList();
+      syncPdfSelectionUI();
     });
   }
 
