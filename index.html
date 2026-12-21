@@ -2344,7 +2344,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     <div class="ci-pdf-view-row">
       <div class="ci-filter-label">view:</div>
       <div class="ci-filter-options">
-        <button class="ci-pdf-btn active" data-pdf-view="image" type="button">image</button><span class="ci-slash">&nbsp;\&nbsp;</span><button class="ci-pdf-btn" data-pdf-view="text" type="button">text</button>
+        <button class="ci-pdf-btn" data-pdf-view="image" type="button">image</button><span class="ci-slash">&nbsp;\&nbsp;</span><button class="ci-pdf-btn active" data-pdf-view="text" type="button">text</button>
       </div>
     </div>
 
@@ -2960,7 +2960,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
   const pdfMediaCache = new Map();
   let pdfField = "ALL";
   let pdfUse = "ALL";
-  let pdfDisplayMode = "image";
+  let pdfDisplayMode = "text";
   let pdfBuilding = false;
 
   function pdfKey(p) {
@@ -3104,7 +3104,7 @@ body.landing-aybak-active #ci-endcard-container { opacity: 1; visibility: visibl
     if (show) {
       pdfField = activeField;
       pdfUse = activeUse;
-      pdfDisplayMode = displayMode;
+      pdfDisplayMode = "text";
       syncPdfFilterButtons();
       syncPdfViewMode();
       renderPdfContent();
